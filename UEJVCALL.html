@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Pedagógico - v6</title>
+    <style>
+        :root {
+            --primary: #2c3e50; --secondary: #34495e; --accent: #3498db;
+            --light: #f8f9fa; --success: #27ae60; --danger: #e74c3c; --dark: #1a252f;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: #eaedf1; margin: 0; padding: 10px; }
+        .container { max-width: 1400px; margin: auto; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); min-height: 90vh; overflow: hidden; }
+        .nav-tabs { display: flex; background: var(--dark); overflow-x: auto; border-bottom: 4px solid var(--accent); }
+        .tab-link { padding: 15px 20px; color: #bdc3c7; text-decoration: none; font-weight: bold; cursor: pointer; border: none; background: none; transition: 0.3s; white-space: nowrap; }
+        .tab-link.active { color: white; background: var(--accent); }
+        .tab-content { display: none; padding: 25px; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background: var(--secondary); color: white; }
+        .photo-slot { width: 80px; height: 80px; border: 2px dashed #ccc; margin: auto; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; border-radius: 50%; background: #eee; }
+        .photo-slot img { width: 100%; height: 100%; object-fit: cover; }
+        .cert-box { border: 15px solid var(--primary); padding: 50px; background: white; text-align: center; position: relative; min-height: 500px; }
+        .input-score { width: 50px; text-align: center; border: 1px solid #ddd; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @media print { .nav-tabs, .no-print { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <nav class="nav-tabs">
+        <button class="tab-link active" onclick="openTab(event, 'caratula')">🏫 Carátula</button>
+        <button class="tab-link" onclick="openTab(event, 'personal')">👔 Personal</button>
+        <button class="tab-link" onclick="openTab(event, 'estudiantes')">👥 Estudiantes</button>
+        <button class="tab-link" onclick="openTab(event, 'asistencia')">📅 Asistencia</button>
+        <button class="tab-link" onclick="openTab(event, 'notas')">📊 Calificaciones</button>
+        <button class="tab-link" onclick="openTab(event, 'evaluacion')">📝 Evaluación</button>
+        <button class="tab-link" onclick="openTab(event, 'certificados')">📜 Certificados</button>
+    </nav>
+
+    <section id="caratula" class="tab-content active">
+        <div style="text-align: center; border: 10px double var(--primary); padding: 40px;">
+            <img id="imgLogo" src="https://upload.wikimedia.org/wikipedia/commons/3/35/Tux.svg" style="width:100px; cursor:pointer;" onclick="document.getElementById('inLogo').click()">
+            <input type="file" id="inLogo" hidden onchange="uploadGlobalImg(this, 'ue-logo')">
+            <h1 id="ueTitle" contenteditable="true" onblur="saveSet('ue-title', this.innerText)">UNIDAD EDUCATIVA</h1>
+            <p>Director(a): <span id="ueDir" contenteditable="true" onblur="saveSet('ue-dir', this.innerText)">[Nombre Director]</span></p>
+            <p>Gestión: <span id="ueGes" contenteditable="true" onblur="saveSet('ue-ges', this.innerText)">2026</span></p>
+        </div>
+    </section>
+
+    <section id="personal" class="tab-content">
+        <div class="no-print" style="margin-bottom:20px; background:#f4f4f4; padding:15px; border-radius:8px;">
+            <input type="text" id="newStaffName" placeholder="Nombre del Docente">
+            <button onclick="addStaff()" style="background:var(--accent); color:white; border:none; padding:8px 15px; cursor:pointer;">Agregar Docente</button>
+        </div>
+        <div id="staffList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:15px;"></div>
+    </section>
+
+    <section id="estudiantes" class="tab-content">
+        <div class="no-print" style="background: #eee; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <input type="text" id="newName" placeholder="Nombre Estudiante">
+            <input type="date" id="newBirth">
+            <input type="text" id="newGuardian" placeholder="Padre/Madre/Tutor">
+            <button onclick="addStudent()" style="background:var(--success); color:white; border:none; padding:8px 15px; cursor:pointer;">Registrar</button>
+        </div>
+        <div id="studentGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:15px;"></div>
+    </section>
+
+    <section id="asistencia" class="tab-content">
+        <div style="margin-bottom:15px;">
+            Fecha de Control: <input type="date" id="asisDate" onchange="updateAsisView()">
+        </div>
+        <table>
+            <thead><tr><th>Estudiante</th><th>Estado</th><th>Total Anual</th></tr></thead>
+            <tbody id="asisBody"></tbody>
+        </table>
+    </section>
+
+    <section id="notas" class="tab-content">
+        <table>
+            <thead>
+                <tr>
+                    <th>Estudiante</th>
+                    <th>1er Trim (80)</th>
+                    <th>2do Trim (80)</th>
+                    <th>3er Trim (80)</th>
+                    <th>Ser (20)</th>
+                    <th>Promedio Final</th>
+                </tr>
+            </thead>
+            <tbody id="notasBody"></tbody>
+        </table>
+    </section>
+
+    <section id="evaluacion" class="tab-content">
+        <div style="display: flex; gap:10px; margin-bottom:15px;">
+            <select id="evalStudentSelector" onchange="loadEval()" style="flex:2; padding:8px;"></select>
+            <select id="evalTrimSelector" onchange="loadEval()" style="flex:1; padding:8px;">
+                <option value="t1">1er Trimestre</option>
+                <option value="t2">2do Trimestre</option>
+                <option value="t3">3er Trimestre</option>
+            </select>
+        </div>
+        <div id="evalBox" style="background:#f1f1f1; padding:20px; border-radius:10px;">
+            <h4 id="evalStudentName">Seleccione estudiante</h4>
+            <table>
+                <thead><tr><th>Tema / Módulo</th><th>Puntaje (0-80)</th></tr></thead>
+                <tbody id="evalTableBody">
+                    <tr><td contenteditable="true">Actividad 1</td><td><input type="number" class="input-score eval-val" onchange="syncGrades()" max="80"></td></tr>
+                    <tr><td contenteditable="true">Actividad 2</td><td><input type="number" class="input-score eval-val" onchange="syncGrades()" max="80"></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="certificados" class="tab-content">
+        <select id="certSelector" onchange="updateCert()" style="width:100%; padding:10px; margin-bottom:20px;"></select>
+        <div class="cert-box">
+            <h1 id="certUeName" style="margin:0;">UNIDAD EDUCATIVA</h1>
+            <p>GESTIÓN <span id="certGes">2026</span></p>
+            <br>
+            <h2 id="certNameText" style="color:var(--accent); font-size:2.5em;">NOMBRE DEL ESTUDIANTE</h2>
+            <p>Tutor/Apoderado: <strong id="certTutor">...</strong></p>
+            <div style="display: flex; justify-content: space-around; margin-top: 100px;">
+                <div style="border-top: 1px solid #000; width: 200px;"><p id="certDirSig">Director(a)</p></div>
+                <div style="border-top: 1px solid #000; width: 200px;"><p>Firma Docente</p></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    let db;
+    const req = indexedDB.open("MasterEduV6", 1);
+    req.onupgradeneeded = (e) => {
+        db = e.target.result;
+        db.createObjectStore("students", { keyPath: "id", autoIncrement: true });
+        db.createObjectStore("staff", { keyPath: "id", autoIncrement: true });
+        db.createObjectStore("settings");
+        db.createObjectStore("attendance"); // Store para fechas específicas
+    };
+    req.onsuccess = (e) => { db = e.target.result; renderAll(); };
+
+    function openTab(evt, tabName) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-link').forEach(l => l.classList.remove('active'));
+        document.getElementById(tabName).classList.add('active');
+        evt.currentTarget.classList.add('active');
+        renderAll();
+    }
+
+    // --- PERSONAL ---
+    function addStaff() {
+        const name = document.getElementById('newStaffName').value;
+        if(!name) return;
+        const tx = db.transaction("staff", "readwrite");
+        tx.objectStore("staff").add({ name, photo: "" });
+        tx.oncomplete = () => { renderAll(); document.getElementById('newStaffName').value=""; };
+    }
+
+    function uploadStaffPhoto(id, input) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const tx = db.transaction("staff", "readwrite");
+            const store = tx.objectStore("staff");
+            store.get(id).onsuccess = (ev) => {
+                const s = ev.target.result; s.photo = e.target.result;
+                store.put(s); renderAll();
+            };
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    // --- ESTUDIANTES ---
+    function addStudent() {
+        const name = document.getElementById('newName').value;
+        const birth = document.getElementById('newBirth').value;
+        const guardian = document.getElementById('newGuardian').value;
+        if(!name) return;
+        const tx = db.transaction("students", "readwrite");
+        tx.objectStore("students").add({ 
+            name, birth, guardian, photo: "", 
+            grades: { t1:0, t2:0, t3:0, ser:0 } 
+        });
+        tx.oncomplete = () => { renderAll(); document.getElementById('newName').value=""; };
+    }
+
+    // --- ASISTENCIA ---
+    function updateAsisView() {
+        const date = document.getElementById('asisDate').value;
+        if(!date) return;
+        saveSet('last-asis-date', date);
+        renderAll();
+    }
+
+    function updAsis(studentId, checked) {
+        const date = document.getElementById('asisDate').value;
+        if(!date) return;
+        const tx = db.transaction("attendance", "readwrite");
+        const key = `${date}-${studentId}`;
+        if(checked) tx.objectStore("attendance").put(true, key);
+        else tx.objectStore("attendance").delete(key);
+        tx.oncomplete = () => renderAll();
+    }
+
+    // --- EVALUACIÓN Y NOTAS ---
+    function syncGrades() {
+        const id = parseInt(document.getElementById('evalStudentSelector').value);
+        const trim = document.getElementById('evalTrimSelector').value;
+        if(!id) return;
+        const vals = document.querySelectorAll('.eval-val');
+        let sum = 0; vals.forEach(v => sum += Math.min(Number(v.value), 80));
+        const avg = sum / vals.length;
+
+        const tx = db.transaction("students", "readwrite");
+        const store = tx.objectStore("students");
+        store.get(id).onsuccess = (e) => {
+            const s = e.target.result;
+            s.grades[trim] = avg;
+            store.put(s); renderAll();
+        };
+    }
+
+    function updSer(id, val) {
+        const tx = db.transaction("students", "readwrite");
+        const store = tx.objectStore("students");
+        store.get(id).onsuccess = (e) => {
+            const s = e.target.result;
+            s.grades.ser = Math.min(Number(val), 20);
+            store.put(s); renderAll();
+        };
+    }
+
+    function renderAll() {
+        const tx = db.transaction(["students", "staff", "settings", "attendance"], "readonly");
+        const asisDate = document.getElementById('asisDate').value;
+
+        // Render Staff
+        tx.objectStore("staff").getAll().onsuccess = (e) => {
+            document.getElementById('staffList').innerHTML = e.target.result.map(s => `
+                <div style="text-align:center; background:#fff; padding:10px; border-radius:10px; border:1px solid #ddd;">
+                    <div class="photo-slot" onclick="document.getElementById('staff-file-${s.id}').click()">
+                        <img src="${s.photo || 'https://via.placeholder.com/80'}">
+                    </div>
+                    <input type="file" id="staff-file-${s.id}" hidden onchange="uploadStaffPhoto(${s.id}, this)">
+                    <strong>${s.name}</strong>
+                </div>
+            `).join('');
+        };
+
+        // Render Students & Data
+        tx.objectStore("students").getAll().onsuccess = (e) => {
+            const list = e.target.result;
+            
+            // Grid Estudiantes
+            document.getElementById('studentGrid').innerHTML = list.map(s => `
+                <div style="text-align:center; background:#f9f9f9; padding:10px; border-radius:10px; border:1px solid #ddd;">
+                    <div class="photo-slot" onclick="document.getElementById('stu-file-${s.id}').click()">
+                        <img src="${s.photo || 'https://via.placeholder.com/80'}">
+                    </div>
+                    <input type="file" id="stu-file-${s.id}" hidden onchange="uploadStuPhoto(${s.id}, this)">
+                    <strong>${s.name}</strong><br><small>${calculateAge(s.birth)} años</small>
+                </div>
+            `).join('');
+
+            // Asistencia
+            const attStore = tx.objectStore("attendance");
+            document.getElementById('asisBody').innerHTML = "";
+            list.forEach(s => {
+                const key = `${asisDate}-${s.id}`;
+                attStore.get(key).onsuccess = (ev) => {
+                    const isPresent = ev.target.result || false;
+                    document.getElementById('asisBody').innerHTML += `
+                        <tr>
+                            <td>${s.name}</td>
+                            <td><input type="checkbox" ${isPresent ? 'checked' : ''} onchange="updAsis(${s.id}, this.checked)"></td>
+                            <td>Calculando...</td>
+                        </tr>`;
+                };
+            });
+
+            // Notas
+            document.getElementById('notasBody').innerHTML = list.map(s => `
+                <tr>
+                    <td>${s.name}</td>
+                    <td>${s.grades.t1.toFixed(1)}</td>
+                    <td>${s.grades.t2.toFixed(1)}</td>
+                    <td>${s.grades.t3.toFixed(1)}</td>
+                    <td><input type="number" value="${s.grades.ser}" onchange="updSer(${s.id}, this.value)" class="input-score" max="20"></td>
+                    <td style="font-weight:bold;">${((s.grades.t1 + s.grades.t2 + s.grades.t3)/3 + s.grades.ser).toFixed(0)}</td>
+                </tr>
+            `).join('');
+
+            const opts = '<option value="">Seleccione Estudiante...</option>' + list.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            document.getElementById('evalStudentSelector').innerHTML = opts;
+            document.getElementById('certSelector').innerHTML = opts;
+        };
+
+        // Settings Caratula
+        const sStore = tx.objectStore("settings");
+        sStore.get('ue-title').onsuccess = e => { 
+            const val = e.target.result || "UNIDAD EDUCATIVA";
+            document.getElementById('ueTitle').innerText = val;
+            document.getElementById('certUeName').innerText = val;
+        };
+        sStore.get('ue-ges').onsuccess = e => {
+            const val = e.target.result || "2026";
+            document.getElementById('ueGes').innerText = val;
+            document.getElementById('certGes').innerText = val;
+        };
+        sStore.get('ue-dir').onsuccess = e => {
+            const val = e.target.result || "[Nombre Director]";
+            document.getElementById('ueDir').innerText = val;
+            document.getElementById('certDirSig').innerText = val;
+        };
+        sStore.get('last-asis-date').onsuccess = e => { if(e.target.result) document.getElementById('asisDate').value = e.target.result; };
+    }
+
+    function uploadStuPhoto(id, input) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const tx = db.transaction("students", "readwrite");
+            const store = tx.objectStore("students");
+            store.get(id).onsuccess = (ev) => {
+                const s = ev.target.result; s.photo = e.target.result;
+                store.put(s); renderAll();
+            };
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function updateCert() {
+        const id = parseInt(document.getElementById('certSelector').value);
+        if(!id) return;
+        db.transaction("students").objectStore("students").get(id).onsuccess = (e) => {
+            document.getElementById('certNameText').innerText = e.target.result.name;
+            document.getElementById('certTutor').innerText = e.target.result.guardian || "---";
+        };
+    }
+
+    function calculateAge(date) {
+        if(!date) return "--";
+        const diff = Date.now() - new Date(date).getTime();
+        return Math.abs(new Date(diff).getUTCFullYear() - 1970);
+    }
+    function saveSet(k, v) { db.transaction("settings", "readwrite").objectStore("settings").put(v, k); }
+    function uploadGlobalImg(input, key) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            document.getElementById('imgLogo').src = e.target.result;
+            saveSet(key, e.target.result);
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+</script>
+</body>
+</html>
